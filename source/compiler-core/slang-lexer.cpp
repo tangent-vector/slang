@@ -298,13 +298,13 @@ static int _peek(Lexer* lexer, int offset = 0)
         // Default case is to just hand along the byte we read as an ASCII code point.
     } while (offset--);
 
-    // If we encounter a \0, return kEOF.
-    // if (c == 0)
-    //    return kEOF;
     return c;
 }
 
-// Get the next code point from the input, and advance the cursor.
+/// Read the next code point and advance the cursor.
+///
+/// Returns `kEOF` at the end of the input range. A NUL byte within the range is consumed
+/// and returned as zero.
 static int _advance(Lexer* lexer)
 {
     // We are going to loop, but only as a way of handling
@@ -346,7 +346,6 @@ static int _advance(Lexer* lexer)
         }
 
         // Consume all unicode characters.
-        bool isInvalidStream = false;
         if (isUtf8LeadingByte((Byte)c))
         {
             lexer->m_cursor--;
@@ -356,10 +355,7 @@ static int _advance(Lexer* lexer)
                 [&]() -> unsigned char
                 {
                     if (lexer->m_cursor >= lexer->m_end)
-                    {
-                        isInvalidStream = true;
                         return 0U;
-                    }
 
                     if ((lexer->m_cursor == seqStart) || isUtf8ContinuationByte(*lexer->m_cursor))
                         return static_cast<unsigned char>(*lexer->m_cursor++);
@@ -383,12 +379,6 @@ static int _advance(Lexer* lexer)
                     _inputToByteSeq(seqStart, lexer->m_cursor).getBuffer());
                 c = ' ';
             }
-        }
-
-        // If we encounter a \0, return kEOF, and move stream cursor to the end.
-        if (c == 0 || isInvalidStream)
-        {
-            lexer->m_cursor = lexer->m_end;
         }
 
         // Default case is to return the raw byte we saw.
