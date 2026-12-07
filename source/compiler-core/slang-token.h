@@ -235,6 +235,7 @@ struct Token
 private:
     friend class TokenPool;
     friend struct TokenReader;
+    friend struct Lexer;
 
     const TokenObj* m_object = nullptr;
     SourceLoc m_loc;
