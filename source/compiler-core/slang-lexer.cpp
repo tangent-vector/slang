@@ -48,9 +48,6 @@ TokenReader::TokenReader(Token const* begin, Token const* end)
     m_endOfFile = endToken;
     if (!endToken.is<EndOfFileToken>())
     {
-        // Macro arguments can end at a comma or closing parenthesis in a larger
-        // stream. The reader uses that delimiter's location for diagnostics on
-        // missing input while it reports EOF to clients parsing the argument.
         auto pool = endToken.getPool();
         SLANG_RELEASE_ASSERT(pool);
         auto lexeme = pool->createLexeme(
@@ -61,6 +58,24 @@ TokenReader::TokenReader(Token const* begin, Token const* end)
             endToken.getFlags(),
             endToken.getNameOrNull());
         m_endOfFile = pool->createToken(lexeme.as<RawToken>());
+    }
+    _updateLookaheadToken();
+}
+
+TokenReader::TokenReader(Token const* begin, Token const* end, const EndOfFileToken& rangeEnd)
+    : m_cursor(begin), m_end(end)
+{
+    SLANG_RELEASE_ASSERT(begin);
+    SLANG_RELEASE_ASSERT(end);
+    const Token& endToken = *end;
+    m_endOfFile = endToken;
+    if (!endToken.is<EndOfFileToken>())
+    {
+        SLANG_RELEASE_ASSERT(endToken && rangeEnd);
+        SLANG_ASSERT(rangeEnd.getPool() == endToken.getPool());
+        m_endOfFile = rangeEnd;
+        m_endOfFile.m_loc = endToken.getLoc();
+        m_endOfFile.m_flags = endToken.getFlags();
     }
     _updateLookaheadToken();
 }
